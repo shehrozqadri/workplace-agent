@@ -1,0 +1,30 @@
+#!/bin/sh
+# Pre-commit secret blocker. Install once after `git init`:
+#   git config core.hooksPath scripts/hooks
+# A safety net, not a guarantee: `git commit --no-verify` bypasses it.
+
+fail=0
+
+# 1. Secret files must never be staged.
+for f in $(git diff --cached --name-only --diff-filter=ACMR); do
+  case "$f" in
+    .env.example) ;;
+    .env|.env.*|*/.env|*/.env.*|.secrets/*|*/token.json|token.json|credentials.json|*/credentials.json|client_secret*.json|*/client_secret*.json|*.pem|*.key|Hardened_Workspace_Agent_Guide_v2.pdf)
+      echo "BLOCKED: secret or private file staged: $f"; fail=1 ;;
+  esac
+done
+
+# 2. Added lines must not contain secret patterns.
+patterns='sk-or-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{20,}|mongodb(\+srv)?://[^:/@[:space:]]+:[^@[:space:]]+@|"refresh_token"[[:space:]]*:|"client_secret"[[:space:]]*:|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+hits=$(git diff --cached -U0 --diff-filter=ACMR -- . ':(exclude)scripts/hooks/pre-commit' \
+       | grep '^+' | grep -v '^+++' | grep -En "$patterns")
+# Allow obvious placeholders used in docs and .env.example, and dummy localhost URIs in tests.
+hits=$(printf '%s\n' "$hits" | grep -Ev 'replace_me|<password>|<user>|xxxxxx|test:test@|@127\.0\.0\.1:1/' | grep .)
+if [ -n "$hits" ]; then
+  echo "BLOCKED: staged changes contain what looks like a secret (values hidden)."
+  printf '%s\n' "$hits" | cut -c1-40 | sed 's/$/.../'
+  fail=1
+fi
+
+[ "$fail" -eq 0 ] || { echo "Commit aborted. Unstage the file or remove the secret."; exit 1; }
+exit 0

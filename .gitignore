@@ -1,0 +1,22 @@
+# ---- Secrets (never commit) ----
+.env
+.env.*
+!.env.example
+.secrets/
+credentials.json
+client_secret*.json
+token.json
+*.tmp
+*.pem
+*.key
+
+# ---- Source material (not published) ----
+Hardened_Workspace_Agent_Guide_v2.pdf
+workspace_agent_v2_source/
+IMPLEMENTATION_PLAN.md
+
+# ---- Local / build ----
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store

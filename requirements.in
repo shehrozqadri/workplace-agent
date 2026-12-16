@@ -1,0 +1,16 @@
+langgraph
+langchain-core
+langchain-openai
+langgraph-checkpoint-mongodb
+pydantic>=2
+pydantic-settings
+email-validator
+pymongo[srv]
+google-auth
+google-auth-oauthlib
+google-api-python-client
+beautifulsoup4
+# imported directly by src/ (otherwise only transitive)
+openai
+httplib2
+python-dotenv
