@@ -217,6 +217,42 @@ Keep these emails and re-run the drills **whenever you change models**.
 
 LangChain and LangSmith tracing are forced off.
 
+## Changing account or permissions
+
+### A. Switch to a different Google account
+
+1. Stop the agent (`Ctrl+C` or `quit`).
+2. Revoke the old grant at <https://myaccount.google.com/permissions> (signed in as the old account), then remove the app.
+3. In Google Cloud Console → **Google Auth Platform → Audience**, add the new address as a **test user**.
+4. Delete the old token: `rm .secrets/token.json`.
+5. Review `.env`: `AGENT_ALLOWED_RECIPIENT_DOMAINS` and `AGENT_USER_TIMEZONE` for the new account.
+6. Re-consent: `python -m src.bootstrap_auth`. Choose **Use another account**, sign in as the new address and tick every requested permission.
+7. Verify: `python -m scripts.preflight` should report 0 FAIL.
+
+Notes:
+- Old conversation checkpoints stay in MongoDB until the 24 h idle sweep deletes them. Start a new thread, or clear the `checkpoints` and `checkpoint_writes` collections, if you don't want old context.
+- The daily caps count all drafts and events in the database, so they are shared across accounts.
+- For a different person, use a separate database (`MONGODB_DB_NAME`) rather than sharing one.
+
+### B. Change which permissions the agent has
+
+| Flag in `.env` | Scope requested |
+|---|---|
+| always | `gmail.readonly`, `calendar.readonly` |
+| `AGENT_ENABLE_EMAIL_DRAFT=true` | `gmail.compose` |
+| `AGENT_ENABLE_CALENDAR_WRITE=true` | `calendar.events` |
+
+1. Stop the agent and edit the flags in `.env`.
+2. In Google Cloud Console → **Data Access**, make the listed scopes match. **Never add `gmail.send`.**
+3. If you are *removing* permissions, revoke the grant at <https://myaccount.google.com/permissions> so Google forgets the old scopes.
+4. `rm .secrets/token.json`, then `python -m src.bootstrap_auth` and tick every permission shown. If the token's scopes don't match the flags, tools return `AUTH_REQUIRED`.
+5. Verify with `python -m scripts.preflight`.
+
+Notes:
+- New *kinds* of permission (for example sending mail) need a code change, not just a flag.
+- The write flags are independent of dry-run mode; dry-run still simulates writes when enabled.
+- In Testing mode, Google tokens expire every 7 days; repeat step 4 when that happens.
+
 ## Secrets and git
 
 - `.env`, `.secrets/`, `token.json`, `credentials.json`, `client_secret*.json`, `*.pem` and `*.key` are git-ignored.
